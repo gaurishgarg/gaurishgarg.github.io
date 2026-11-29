@@ -382,7 +382,7 @@
       (function () {
         if (!/[?&]ar=1\b/.test(location.search)) return;                       /* AR only when scanned */
         var PORTFOLIO = "index.html";
-        var CFG = {"anim": "none", "clip": "", "custom": "", "demo": false, "index": 0, "model": "static/uploads/ar/1795761064847_mymodel.gltf", "position": "0 0 0", "rotation": "0 0 0", "scale": "0.2 0.2 0.2", "speed": 1.0, "target": "static/uploads/ar/1795761064844_targets.mind"};
+        var CFG = {"anim": "clip", "clip": "CardReveal", "custom": "", "demo": false, "index": 0, "model": "static/uploads/ar/1795991291571_visiting_card_animated_11.glb", "position": "0 0 0", "rotation": "90 0 0", "scale": "1.695 1.695 1.695", "speed": 0.3, "target": "static/uploads/ar/1795989493441_targets.mind"};
         /* shown until you save your own tracking file / model under /edit -> AR Card Section */
         var DEMO = {
           target: "static/lib/ar/demo/card.mind",
@@ -421,10 +421,13 @@
                                  '; dur: ' + Math.round(6000 / sp) + '; easing: linear; loop: true'];
             case 'pulse': return ['animation', 'property: scale; from: ' + s.join(' ') + '; to: ' + s.map(function (v) { return +(v * 1.15).toFixed(5); }).join(' ') +
                                  '; dur: ' + Math.round(800 / sp) + '; easing: easeInOutQuad; loop: true; dir: alternate'];
-            case 'clip':  return ['animation-mixer', 'clip: ' + (c.clip || '*') + '; loop: repeat; timeScale: ' + sp];
+            case 'clip':  return null;                                           /* started by hand when the card is first seen, see clipAttr() */
             case 'custom': return c.custom ? ['animation', c.custom] : null;
           }
           return null;
+        }
+        function clipAttr(c, speed) {                                            /* the saved animation, played ONCE and held on its last pose */
+          return 'clip: ' + (c.clip || '*') + '; loop: once; clampWhenFinished: true; timeScale: ' + speed;
         }
         function esc(v) { return String(v).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
         function tag(name, attrs, inner) {
@@ -438,7 +441,7 @@
             model = tag('a-gltf-model', attrs);
           }
           return tag('a-scene', {
-              embedded: '', 'mindar-image': 'imageTargetSrc: ' + c.target + ';', 'vr-mode-ui': 'enabled: false',
+              embedded: '', 'mindar-image': 'imageTargetSrc: ' + c.target + '; filterMinCF: 0.0005; filterBeta: 300; warmupTolerance: 10; missTolerance: 15;', 'vr-mode-ui': 'enabled: false',
               'device-orientation-permission-ui': 'enabled: false', renderer: 'colorManagement: true;'
             },
             (c.model ? tag('a-assets', {}, tag('a-asset-item', { id: 'myModel', src: c.model })) : '') +
@@ -466,7 +469,24 @@
               sc.addEventListener('arReady', function () { msgText.textContent = 'Point your camera at my visiting card.'; msg.classList.add('hint'); msg.hidden = false; });
               sc.addEventListener('arError', function (e) { var why = camErr || (e && e.detail && e.detail.error); say('The camera could not be started by the AR view' + (why ? ' (' + why + ')' : '') + '. Close other apps or tabs that may be using the camera, then reload, or use the buttons below to see my portfolio.'); });
               var found = stage.querySelector('[mindar-image-target]');
-              if (found) found.addEventListener('targetFound', function () { msg.hidden = true; });               /* the model shows only while the card is seen */
+              var mdl = stage.querySelector('a-gltf-model'), speed = Math.max(0.05, parseFloat(C.speed) || 1), started = false, finished = false, remaining = 0;
+              function playing(on) { if (mdl) mdl.setAttribute('animation-mixer', clipAttr(C, on ? speed : 0)); }     /* speed 0 = paused where it is */
+              if (found) {
+                found.addEventListener('targetFound', function () {              /* the model shows only while the card is seen */
+                  msg.hidden = true;
+                  if (C.anim !== 'clip' || !mdl || finished) return;
+                  if (!started) { started = true; mdl.addEventListener('animation-finished', done); }
+                  playing(true);                                                 /* first sight: from the start; later: carry on where it stopped */
+                });
+                found.addEventListener('targetLost', function () { if (started && !finished) playing(false); });
+              }
+              function done() {                                                  /* every clip of the model has reached its end */
+                var mix = mdl.components['animation-mixer'];
+                if (!remaining) remaining = mix && mix.activeActions ? mix.activeActions.length || 1 : 1;
+                if (--remaining > 0 || finished) return;
+                finished = true;
+                setTimeout(function () { location.replace(PORTFOLIO); }, 600);    /* a moment on the last pose, then the portfolio */
+              }
             })
             .catch(function (err) { releaseProbe(); say('The AR view could not be loaded' + (err && err.message ? ' (' + err.message.slice(0, 120) + ')' : '') + '. You can open my portfolio or the gallery with the buttons below.'); });
         }
