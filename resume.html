@@ -151,7 +151,7 @@
     <div class="d-flex justify-content-center">
   <div id="flipbook" style="width: 100%; height: 75vh;"></div>
   </div>
-  <div class="d-flex justify-content-center my-3">
+  <div class="d-flex justify-content-center my-2">
 
   <!-- Previous Page -->
   <button id="prevPage"
@@ -230,6 +230,11 @@
 <script src="static/pageflip/page-flip.browser.js"></script>
 <script>
     var toflip = true;
+    function fitBook(el, below) {                                         /* book + its arrow buttons fit on the first screen */
+      var hd = document.querySelector('header'), avail = window.innerHeight - (hd ? hd.getBoundingClientRect().height : 80) - 24 - below;   /* screen minus navbar and arrows: the same on Glance and Gallery */
+      el.style.height = Math.round(Math.max(340, Math.min(window.innerHeight * 0.75, avail))) + 'px';
+    }
+    fitBook(document.getElementById("flipbook"), 96);
     const container = document.getElementById("container");
     const bookWidth = container.clientWidth;
     const bookHeight = bookWidth * 1.4;  // maintain ratio
@@ -313,7 +318,7 @@ function flipprev(){
 }
 
    loadPages()
-    window.addEventListener("resize", () => pageFlip.update());
+    window.addEventListener("resize", () => { fitBook(document.getElementById("flipbook"), 96); pageFlip.update(); });
 
 // window.setInterval(flippage,3000);
 </script>
