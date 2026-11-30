@@ -36,12 +36,12 @@
     <link rel="stylesheet" href="static/assets/css/responsive.css">
     <link rel="stylesheet" href="static/assets/css/laptop-fit.css">
     <script>
-      /* intro animation: once per browser, never when coming from the card QR (?ar=1), skipped for reduced motion; ?intro=1 replays it */
+      /* intro animation: once per visit (until the browser tab is closed), never when coming from the card QR (?ar=1), skipped for reduced motion; ?intro=1 replays it */
       (function () {
         try {
-          var q = location.search, seen = localStorage.getItem('gg_intro_seen'), ar = /[?&]ar=1\b/.test(q), force = /[?&]intro=1\b/.test(q),
+          var q = location.search, seen = sessionStorage.getItem('gg_intro_seen'), ar = /[?&]ar=1\b/.test(q), force = /[?&]intro=1\b/.test(q),
               calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-          if (ar) { localStorage.setItem('gg_intro_seen', '1'); }
+          if (ar) { sessionStorage.setItem('gg_intro_seen', '1'); }
           if (!calm && (force || (!seen && !ar))) document.documentElement.classList.add('intro-on');
         } catch (e) { /* storage blocked: no intro */ }
         if (/[?&]ar=1\b/.test(location.search)) document.documentElement.classList.add('ar-mode');   /* opened from the card's QR code: AR only */
@@ -179,7 +179,7 @@
                   @media (min-width: 768px) { .listing-hero-bg { min-height: 92vh; } }
 
                   /* photo album (page flip) */
-                  .g-album-wrap { max-width: 860px; margin: 28px auto 12px; }
+                  .g-album-wrap { margin: 28px auto 12px; }            /* full container width, like the Glance book */
                   .g-album-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
                   .g-album-head h3 { margin: 0; text-align: left; color: #fff; }
                   .g-head-btns { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
@@ -190,16 +190,27 @@
                   .g-photo .g-ig-link { color: #0b3d91 !important; border-color: #0b3d91; background: #eef4ff; }
                   .g-photo .g-ig-link:hover, .g-photo .g-ig-link:focus-visible { background: #dbe8ff; }
                   .g-small { padding: 6px 16px !important; font-size: 14px !important; font-weight: 500 !important; }
-                  #albumBox { max-width: 760px; margin: 0 auto; }
-                  #album { margin: 0 auto; }
+                  #albumBox { margin: 0 auto; }
+                  @media (min-width: 992px) { #albumBox { zoom: 1.1111; } }   /* laptop-fit.css draws this page at 90 %; the Glance page is not, so the book is drawn at 100 % to match it */
+                  #album { margin: 0 auto; width: 100%; height: 75vh; }   /* same box as the Glance book (#flipbook) */
                   .g-page { background: #fff; color: #111; overflow: hidden; border: 1px solid #d9dde4; box-sizing: border-box; }
                   .g-photo { margin: 0; height: 100%; padding: 14px; box-sizing: border-box; display: flex; flex-direction: column; }
                   .g-photo img { flex: 1; min-height: 0; width: 100%; object-fit: contain; background: #f1f3f6; border-radius: 6px; }
+                  .g-photo { position: relative; }
+                  .g-photo canvas.g-morph { position: absolute; object-fit: contain; background: #f1f3f6; border-radius: 6px; }   /* laid exactly over the photo */
+                  .g-photo canvas.g-morph[hidden] { display: none; }
+                  .g-photo.morphing img { visibility: hidden; }
+                  .g-photo.morphing canvas.g-morph { animation: gMorphIn .45s ease-out both; }      /* the portrait appears on the page */
+                  @keyframes gMorphIn { from { opacity: 0; filter: blur(6px); } to { opacity: 1; filter: none; } }
                   .g-photo figcaption, .g-grid figcaption { padding-top: 10px; font-size: 14px; line-height: 1.4; text-align: left; color: #111; }
                   .g-grid figcaption { color: #111; padding: 10px 4px 0; }
                   .g-photo figcaption small, .g-grid figcaption small { display: block; opacity: .7; font-size: 12px; margin-top: 2px; }
-                  .g-album-ctrl { display: flex; align-items: center; justify-content: center; gap: 16px; margin-top: 16px; position: sticky; bottom: 12px; z-index: 10; width: fit-content; margin-left: auto; margin-right: auto;
-                                  padding: 6px 12px; border-radius: 999px; background: rgba(10,16,30,.78); }   /* stays on screen while the album is in view, never pushed below the display */
+                  #albumBox { position: relative; }
+                  .g-album-ctrl { display: flex; align-items: center; justify-content: center; margin-top: 12px; }
+                  .g-arrow { position: absolute; top: 50%; z-index: 10; width: 44px; height: 44px; margin-top: -40px; border: 0; border-radius: 50%; padding: 0;   /* on the sides of the book, so they are always on screen with it */
+                             background: rgba(10,16,30,.72); color: #fff; font-size: 30px; line-height: 40px; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,.35); }
+                  .g-arrow:hover, .g-arrow:focus-visible { background: rgba(47,85,151,.95); }
+                  #albumPrev { left: 6px; } #albumNext { right: 6px; }   /* moved next to the book's edges by the script */
                   #albumPos { font-size: 14px; color: #fff; min-width: 70px; text-align: center; }
                   .g-grid { column-width: 240px; column-gap: 14px; }
                   .g-grid[hidden] { display: none; }
@@ -224,19 +235,14 @@
                 <div class="container">
                     
                     <div class="g-album-wrap">
-                        <div class="g-album-head">
-                            <h3>Photo album</h3>
-                            <span class="g-head-btns">
-                                <a class="g-ar-btn g-small" href="https://www.instagram.com/gaurish.1999?igsh=a2N6dzl2dTRiaDVo" target="_blank" rel="noopener noreferrer">Follow on Instagram<span class="visually-hidden"> (opens in a new tab)</span></a>
-                                <button type="button" class="g-ar-btn g-small" id="gridToggle" aria-pressed="false">Show all as grid</button>
-                            </span>
-                        </div>
                         <div id="albumBox">
                             <div id="album">
                                 
                                 <div class="g-page">
                                     <figure class="g-photo">
                                         <img src="static/uploads/gallery/1795754764824_1761654989416medal_solo_50.jpg" alt="Convocation IIT Jodhpur" decoding="async">
+                                        <canvas class="g-morph" data-page="0" data-frames="20" width="392" height="560"
+                                            data-src="static/uploads/morph/morph_1796028332263.jpg" aria-hidden="true" hidden></canvas>
                                         <div class="g-foot">
                                         <figcaption>Convocation IIT Jodhpur<small>June 2026</small></figcaption>
                                         <a class="g-ig-link" href="https://www.instagram.com/reel/DLZcTDZSL-7/" target="_blank" rel="noopener noreferrer">&#9654;&#xFE0E; Watch the reel on Instagram<span class="visually-hidden"> (opens in a new tab)</span></a>
@@ -246,11 +252,9 @@
                                 
                                 <div class="g-page g-blank"></div>
                             </div>
-                            <div class="g-album-ctrl">
-                                <button type="button" class="g-ar-btn g-small" id="albumPrev">&lsaquo; Previous</button>
-                                <span id="albumPos" aria-live="polite"></span>
-                                <button type="button" class="g-ar-btn g-small" id="albumNext">Next &rsaquo;</button>
-                            </div>
+                            <button type="button" class="g-arrow" id="albumPrev" aria-label="Previous page">&lsaquo;</button>
+                            <button type="button" class="g-arrow" id="albumNext" aria-label="Next page">&rsaquo;</button>
+                            <div class="g-album-ctrl"><span id="albumPos" aria-live="polite"></span></div>
                         </div>
                         <div id="photoGrid" class="g-grid" hidden>
                             
@@ -654,7 +658,7 @@
     <script>
       (function () {
         var intro = document.getElementById('intro');
-        function seen() { try { localStorage.setItem('gg_intro_seen', '1'); } catch (e) {} }
+        function seen() { try { sessionStorage.setItem('gg_intro_seen', '1'); } catch (e) {} }
         function finish() {
           if (!intro || intro.classList.contains('out')) return;
           seen(); intro.classList.add('out');
@@ -673,20 +677,67 @@
     <script>
       (function () {
         var grid = document.getElementById('photoGrid'), box = document.getElementById('albumBox'), toggle = document.getElementById('gridToggle'), pf = null;
-        function showGrid(on) { grid.hidden = !on; box.hidden = on; toggle.setAttribute('aria-pressed', on ? 'true' : 'false'); toggle.textContent = on ? 'Show as album' : 'Show all as grid'; }
-        toggle.addEventListener('click', function () { showGrid(grid.hidden); });
+        function showGrid(on) { grid.hidden = !on; box.hidden = on; if (toggle) { toggle.setAttribute('aria-pressed', on ? 'true' : 'false'); toggle.textContent = on ? 'Show as album' : 'Show all as grid'; } }
+        if (toggle) toggle.addEventListener('click', function () { showGrid(grid.hidden); });   /* the button is not on the page any more; the grid stays as the fallback */
         try {
           pf = new St.PageFlip(document.getElementById('album'), {
-            width: 380, height: 520, size: 'stretch', minWidth: 240, maxWidth: 520, minHeight: 330, maxHeight: Math.max(330, Math.min(720, window.innerHeight - 170)),   /* the book fits the screen, with the buttons */
+            /* same size rules as the Glance book: pages 1 : 1.4, as wide as the container allows, at most 75% of the screen height */
+            width: document.getElementById('albumBox').clientWidth, height: document.getElementById('albumBox').clientWidth * 1.4, size: 'stretch',
+            minWidth: 315, minHeight: 400, maxWidth: 2000, maxHeight: 3000,
             showCover: false, usePortrait: true, clickEventForward: true, mobileScrollSupport: true, drawShadow: true, maxShadowOpacity: .5, flippingTime: 700
           });
           pf.loadFromHTML(document.querySelectorAll('#album .g-page'));
           var pos = document.getElementById('albumPos');
           function show() { var i = pf.getCurrentPageIndex(), n = pf.getPageCount(); pos.textContent = (pf.getOrientation() === 'landscape' ? (i + 1) + '\u2013' + Math.min(i + 2, n) : (i + 1)) + ' / ' + n; }
           pf.on('flip', show); show();
+          function placeArrows() {                                          /* just outside the book when there is room, else on its edges */
+            var boxEl = document.getElementById('albumBox'), box = boxEl.getBoundingClientRect(), z = box.width / boxEl.offsetWidth || 1;
+            var shown = [].filter.call(document.querySelectorAll('#album .stf__item'), function (e) { var r = e.getBoundingClientRect(); return r.width > 2 && getComputedStyle(e).display !== 'none'; })
+                          .map(function (e) { return e.getBoundingClientRect(); });
+            if (!shown.length) return;
+            var L = (Math.min.apply(null, shown.map(function (r) { return r.left; })) - box.left) / z,
+                R = (Math.max.apply(null, shown.map(function (r) { return r.right; })) - box.left) / z,
+                T = (Math.min.apply(null, shown.map(function (r) { return r.top; })) - box.top) / z,
+                B = (Math.max.apply(null, shown.map(function (r) { return r.bottom; })) - box.top) / z, W = box.width / z, room = 56;
+            var pv = document.getElementById('albumPrev'), nx = document.getElementById('albumNext');
+            pv.style.left = (L >= room ? L - room : L + 6) + 'px';
+            nx.style.left = (W - R >= room ? R + 12 : R - 50) + 'px'; nx.style.right = 'auto';
+            pv.style.top = nx.style.top = ((T + B) / 2 + 18) + 'px';
+          }
+          pf.on('changeOrientation', function () { setTimeout(placeArrows, 50); }); pf.on('update', placeArrows); pf.on('flip', function () { setTimeout(placeArrows, 50); });
+          window.addEventListener('resize', function () { setTimeout(placeArrows, 120); }); setTimeout(placeArrows, 60);
+          
+          /* gallery intro on the book itself: on the photo's page the portrait appears, then morphs (0.8 s) into the photo */
+          (function () {
+            var cv = document.querySelector('canvas.g-morph'); if (!cv) return;
+            var fig = cv.parentNode, page = +cv.dataset.page, n = +cv.dataset.frames, ctx = cv.getContext('2d'), W = cv.width, H = cv.height;
+            var strip = new Image(), played = false, ready = false, inView = false;
+            var calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+            function onSpread() { var i = pf.getCurrentPageIndex(); return pf.getOrientation() === 'landscape' ? (page === i || page === i + 1) : page === i; }
+            function frame(k) { ctx.clearRect(0, 0, W, H); ctx.drawImage(strip, 0, k * H, W, H, 0, 0, W, H); }
+            function play() {
+              if (played || !ready || !inView || !onSpread() || calm) return;
+              if (document.documentElement.classList.contains('intro-on')) { setTimeout(play, 300); return; }   /* after INSIDE GAURISH */
+              played = true; frame(0);
+              var img = fig.querySelector('img');
+              cv.style.left = img.offsetLeft + 'px'; cv.style.top = img.offsetTop + 'px'; cv.style.width = img.offsetWidth + 'px'; cv.style.height = img.offsetHeight + 'px';
+              cv.hidden = false; fig.classList.add('morphing');
+              setTimeout(function () {
+                var t0 = performance.now(), dur = 800;
+                (function step(now) {
+                  var k = Math.min(1, (now - t0) / dur); frame(Math.round(k * (n - 1)));
+                  if (k < 1) requestAnimationFrame(step); else { fig.classList.remove('morphing'); cv.hidden = true; }   /* the real photo again */
+                })(t0);
+              }, 900);
+            }
+            strip.onload = function () { ready = true; play(); }; strip.src = cv.dataset.src;
+            new IntersectionObserver(function (es) { inView = es[0].isIntersecting; play(); }, { threshold: 0.5 }).observe(document.getElementById('album'));
+            pf.on('flip', function () { setTimeout(play, 750); });
+          })();
+          
           document.getElementById('albumPrev').addEventListener('click', function () { pf.flipPrev(); });
           document.getElementById('albumNext').addEventListener('click', function () { pf.flipNext(); });
-        } catch (e) { showGrid(true); toggle.hidden = true; }      /* the album could not start: show the plain grid instead */
+        } catch (e) { showGrid(true); if (toggle) toggle.hidden = true; }      /* the album could not start: show the plain grid instead */
       })();
     </script>
     
