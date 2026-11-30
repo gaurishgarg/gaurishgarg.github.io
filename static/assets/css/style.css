@@ -1017,3 +1017,14 @@ hr.soft-divider:has(+ #scholastics) { margin: 1.25rem auto !important; }   /* ti
 @media (min-width: 1200px) and (max-width: 1399px) { .d2c_service_wrapper .edu-card h4 { font-size: 15px; } .d2c_service_wrapper .edu-card { column-gap: 12px; padding: 14px 14px; } }
 #scholastics .edu-card { padding: 14px 16px !important; }
 @media (max-width: 1199px) { #scholastics .edu-card { height: auto; margin: 0 auto !important; } #scholastics .row > [class*=col-] { padding-top: 6px !important; padding-bottom: 6px !important; } }
+
+/* Home introduction on phones: normal left-aligned text (justified text leaves big gaps between words on a narrow screen),
+   a little less space, and lighter buttons */
+@media (max-width: 767px) {
+    .d2c_hero_wrapper.d2c_hero_main { padding: 28px 0 8px; }
+    .d2c_hero_main h1 { font-size: 32px; margin-bottom: 12px; }
+    .d2c_hero_main p { text-align: left !important; font-size: 15.5px; line-height: 1.6; hyphens: auto; }
+    .hero-actions { gap: 8px; margin-top: 18px; }
+    .hero-actions .btn { padding: 10px 6px; font-size: 14px; }
+    hr.soft-divider:has(+ #scholastics) { margin: 1rem auto !important; }
+}
