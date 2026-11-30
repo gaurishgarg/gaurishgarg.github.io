@@ -231,10 +231,9 @@
                             <div id="album">
                                 
                                 <div class="g-page">
-                                    <figure class="g-photo morphing">   
+                                    <figure class="g-photo">   
                                         <img src="static/uploads/gallery/1795754764824_1761654989416medal_solo_50.jpg" alt="Convocation IIT Jodhpur" decoding="async">
-                                        <canvas class="g-morph" data-page="0" data-frames="20" width="392" height="560"
-                                            data-src="static/uploads/morph/morph_1796028332263.jpg" aria-hidden="true" hidden></canvas>
+                                        
                                         <div class="g-foot">
                                         <figcaption>Convocation IIT Jodhpur<small>June 2026</small></figcaption>
                                         <a class="g-ig-link" href="https://www.instagram.com/reel/DLZcTDZSL-7/" target="_blank" rel="noopener noreferrer">&#9654;&#xFE0E; Watch the reel on Instagram<span class="visually-hidden"> (opens in a new tab)</span></a>
@@ -292,7 +291,7 @@
         </div>
 
         <!-- banner -->
-        <img src = "static/uploads/1795994482461finalcover.png" width="100%">
+        <img alt="" src = "static/uploads/1795994482461finalcover.png" width="100%">
 
         <!-- footer section start -->
         <footer class="d2c_footer_wrapper" id="myfooter">
@@ -690,37 +689,6 @@
           function show() { var i = pf.getCurrentPageIndex(), n = pf.getPageCount(); pos.textContent = (pf.getOrientation() === 'landscape' ? (i + 1) + '\u2013' + Math.min(i + 2, n) : (i + 1)) + ' / ' + n; }
           pf.on('flip', show); show();
           window.addEventListener('resize', function () { fitBook(document.getElementById('album'), 96); pf.update(); });
-          
-          /* gallery intro on the book itself: the photo stays hidden, your portrait is shown in its place, then morphs (0.8 s) into the photo */
-          (function () {
-            var cv = document.querySelector('canvas.g-morph'); if (!cv) return;
-            var fig = cv.parentNode, img = fig.querySelector('img'), page = +cv.dataset.page, n = +cv.dataset.frames, ctx = cv.getContext('2d'), W = cv.width, H = cv.height;
-            var strip = new Image(), played = false, ready = false, inView = false;
-            var calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-            if (calm) { cv.remove(); fig.classList.remove('morphing'); return; }
-            function place() { cv.style.left = img.offsetLeft + 'px'; cv.style.top = img.offsetTop + 'px'; cv.style.width = img.offsetWidth + 'px'; cv.style.height = img.offsetHeight + 'px'; }
-            function frame(k) { ctx.clearRect(0, 0, W, H); ctx.drawImage(strip, 0, k * H, W, H, 0, 0, W, H); }
-            function done() { fig.classList.remove('morphing'); cv.hidden = true; }
-            function onSpread() { var i = pf.getCurrentPageIndex(); return pf.getOrientation() === 'landscape' ? (page === i || page === i + 1) : page === i; }
-            function play() {
-              if (played || !ready || !inView || !onSpread()) return;
-              if (document.documentElement.classList.contains('intro-on')) { setTimeout(play, 300); return; }   /* after INSIDE GAURISH */
-              played = true; place();
-              setTimeout(function () {                                         /* the portrait is seen for a moment, then the morph */
-                var t0 = performance.now(), dur = 800;
-                (function step(now) {
-                  var k = Math.min(1, (now - t0) / dur); frame(Math.round(k * (n - 1)));
-                  if (k < 1) requestAnimationFrame(step); else done();          /* the real photo again */
-                })(t0);
-              }, 900);
-            }
-            strip.onload = function () { ready = true; frame(0); place(); cv.hidden = false; play(); };   /* portrait in the photo's place */
-            strip.onerror = done;                                              /* frames missing: just the photo */
-            strip.src = cv.dataset.src;
-            window.addEventListener('resize', function () { if (!cv.hidden) place(); });
-            new IntersectionObserver(function (es) { inView = es[0].isIntersecting; play(); }, { threshold: 0.5 }).observe(document.getElementById('album'));
-            pf.on('flip', function () { if (!cv.hidden) place(); setTimeout(play, 750); });
-          })();
           
           document.getElementById('albumPrev').addEventListener('click', function () { pf.flipPrev(); });
           document.getElementById('albumNext').addEventListener('click', function () { pf.flipNext(); });

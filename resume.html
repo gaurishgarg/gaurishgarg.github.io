@@ -44,6 +44,11 @@
      
     </style>
 
+    <meta name="description" content="A glance at the works of Gaurish Garg: research, projects and tools in AR, VR and educational technology">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="At a Glance | Gaurish Garg">
+    <meta property="og:description" content="A glance at the works of Gaurish Garg: research, projects and tools in AR, VR and educational technology">
+    <meta property="og:image" content="https://gaurishgarg.github.io/static/uploads/1795752110477thelogo.png">
     <title>Gaurish's Works</title>
   </head>
 
@@ -177,7 +182,7 @@
 </div> -->
 </div>
 
-            <img src = "static/uploads/1795994482461finalcover.png" width="100%">
+            <img alt="" src = "static/uploads/1795994482461finalcover.png" width="100%">
 
 
   <!-- footer section start -->
@@ -273,7 +278,9 @@
 
 
         let pageDiv = document.createElement("iframe");
-        pageDiv.src = url;
+        pageDiv.dataset.src = url;                                         /* loaded only when you get near it (see nearPages) */
+        pageDiv.loading = "lazy";
+        pageDiv.title = "Page " + (i + 1);
         pageDiv.classList.add("page");
         // pageDiv.innerHTML = html;
 
@@ -284,6 +291,13 @@
     
 
     pageFlip.loadFromHTML(pages);
+    /* only the pages being shown, the next spread and the previous one are downloaded; the rest wait until you flip to them */
+    function nearPages() {
+      const at = pageFlip.getCurrentPageIndex();
+      pages.forEach((f, k) => { if (!f.src && k >= at - 2 && k <= at + 3) f.src = f.dataset.src; });
+    }
+    nearPages();
+    pageFlip.on("flip", nearPages);
     
 }
   
