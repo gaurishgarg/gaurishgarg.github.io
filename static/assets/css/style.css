@@ -370,7 +370,7 @@ body .d2c_mobile_view {
 }
 .hero-visual { max-width: 420px; margin: 0 auto; }
 .hero-visual img { display: block; width: 100%; height: auto; }
-@media (max-width: 1199px) { .hero-visual { max-width: 340px; margin-top: 6px; } }   /* on phones the script sizes it to the space left on the first screen */
+@media (max-width: 1199px) { .hero-visual { max-width: 340px; margin: 0 auto 10px; } }   /* on phones the script sizes it to the space left on the first screen */
 /* hero end */
 
 /* about section start */
