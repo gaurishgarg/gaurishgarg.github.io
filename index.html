@@ -143,7 +143,27 @@
             <section class="d2c_hero_wrapper d2c_hero_main" id="home">
                 <div class="container">
                     <div class="row align-items-center">
-                        <div class="col-12">                                                       
+                        <div class="col-xl-4 order-last order-lg-first">
+                            <div class="hero-visual" aria-hidden="true">   <!-- a box opening and letting out the shapes of the site background (static/assets/images/hero_box.*) -->
+                                <picture>
+                                    <source srcset="static/assets/images/hero_box_still.png" media="(prefers-reduced-motion: reduce)">
+                                    <img src="static/assets/images/hero_box.webp" class="img-fluid" alt="" width="400" height="400" decoding="async">
+                                </picture>
+                            </div>
+                            <script>
+                              /* phones (box under the text): make the box exactly as big as the space left on the first screen, so text, buttons and box are all visible */
+                              (function () {
+                                var box = document.currentScript.previousElementSibling;
+                                function fit() {
+                                  if (window.innerWidth >= 1200) { box.style.maxWidth = ''; return; }
+                                  var top = box.getBoundingClientRect().top + window.scrollY, room = window.innerHeight - top - 10;
+                                  box.style.maxWidth = Math.round(Math.max(130, Math.min(340, room))) + 'px';
+                                }
+                                fit(); window.addEventListener('load', fit); window.addEventListener('resize', fit);
+                              })();
+                            </script>
+                        </div>
+                        <div class="col-xl-8 order-first order-lg-first">                                                       
                             <h1>Hi! <span> I'm Gaurish</span></h1>
                             <p style="text-align: justify;"> I am a PhD student at the Centre for Educational Technology, IIT Bombay, researching tech-informed tangible learning environments that blend AR, VR, and physical artefacts to make computational ideas tangible and interactive. Building on my M.Tech in AR and VR from IIT Jodhpur 🥈 (Institute Silver Medalist), I work at the intersection of human-centred design and engineering to build user-friendly, technically feasible learning systems. </p>
                             <div class="hero-actions">

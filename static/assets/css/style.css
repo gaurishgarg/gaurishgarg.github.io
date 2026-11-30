@@ -363,11 +363,14 @@ body .d2c_mobile_view {
 .d2c_hero_wrapper p {
     margin-bottom: 32px;
 }
-.d2c_hero_wrapper.d2c_hero_main {   /* the home-page hero only: sized to its text (no photo any more), spaced like the other pages' titles */
-    min-height: 0;
+.d2c_hero_wrapper.d2c_hero_main {   /* the home-page hero: the original full-height layout; a minimum height (not fixed) so zooming in cannot push it over the next section */
+    min-height: 92vh;
     height: auto;
-    padding: 56px 0 20px;
+    padding: 32px 0;
 }
+.hero-visual { max-width: 420px; margin: 0 auto; }
+.hero-visual img { display: block; width: 100%; height: auto; }
+@media (max-width: 1199px) { .hero-visual { max-width: 340px; margin-top: 6px; } }   /* on phones the script sizes it to the space left on the first screen */
 /* hero end */
 
 /* about section start */
@@ -1012,24 +1015,8 @@ textarea {
 .d2c_service_wrapper .edu-card .edu-extra { margin: 0; font-size: 14px; }
 #scholastics .row > [class*=col-] { padding: 6pt 12pt !important; }
 #scholastics .edu-card { margin: 8pt auto !important; }
-hr.soft-divider:has(+ #scholastics) { margin: 1.25rem auto !important; }   /* tighter gap between the introduction and Scholastics */
 #scholastics h2 { margin-bottom: 0; }
 @media (min-width: 1200px) and (max-width: 1399px) { .d2c_service_wrapper .edu-card h4 { font-size: 15px; } .d2c_service_wrapper .edu-card { column-gap: 12px; padding: 14px 14px; } }
 #scholastics .edu-card { padding: 14px 16px !important; }
 @media (max-width: 1199px) { #scholastics .edu-card { height: auto; margin: 0 auto !important; } #scholastics .row > [class*=col-] { padding-top: 6px !important; padding-bottom: 6px !important; } }
 
-/* Home introduction on phones: compact, so the first Scholastics card fits on the first screen */
-@media (max-width: 767px) {
-    .d2c_hero_wrapper.d2c_hero_main { padding: 12px 0 2px; }
-    .d2c_hero_main h1 { font-size: 30px; margin-bottom: 8px; }
-    .d2c_hero_main p { text-align: justify !important; font-size: 14.5px; line-height: 1.5; hyphens: auto; -webkit-hyphens: auto; }   /* hyphenation keeps justified lines from leaving big gaps */
-    .hero-actions { gap: 6px; margin-top: 12px; }
-    .hero-actions .btn { padding: 8px 6px; font-size: 13.5px; }
-    hr.soft-divider:has(+ #scholastics) { margin: .6rem auto !important; }
-    #scholastics h2 { font-size: 26px; }
-    #scholastics .edu-card { padding: 12px 14px !important; column-gap: 12px; }
-    #scholastics .edu-card .d2c_icon_wrapper { width: 44px; height: 44px; }
-    #scholastics .edu-card .d2c_icon_wrapper img { max-width: 32px !important; max-height: 32px !important; }
-    #scholastics .edu-card h4 { font-size: 15px; }
-    #scholastics .edu-card .card-tag { font-size: 12px; padding: 2px 10px; }
-}
