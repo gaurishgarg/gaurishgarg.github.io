@@ -363,6 +363,11 @@ body .d2c_mobile_view {
 .d2c_hero_wrapper p {
     margin-bottom: 32px;
 }
+.d2c_hero_wrapper.d2c_hero_main {   /* the home-page hero only: a minimum height, not a fixed one, so zooming in grows it instead of spilling the photo over the next section */
+    min-height: 92vh;
+    height: auto;
+    padding: 32px 0;
+}
 /* hero end */
 
 /* about section start */

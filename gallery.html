@@ -198,7 +198,8 @@
                   .g-photo figcaption, .g-grid figcaption { padding-top: 10px; font-size: 14px; line-height: 1.4; text-align: left; color: #111; }
                   .g-grid figcaption { color: #111; padding: 10px 4px 0; }
                   .g-photo figcaption small, .g-grid figcaption small { display: block; opacity: .7; font-size: 12px; margin-top: 2px; }
-                  .g-album-ctrl { display: flex; align-items: center; justify-content: center; gap: 16px; margin-top: 16px; }
+                  .g-album-ctrl { display: flex; align-items: center; justify-content: center; gap: 16px; margin-top: 16px; position: sticky; bottom: 12px; z-index: 10; width: fit-content; margin-left: auto; margin-right: auto;
+                                  padding: 6px 12px; border-radius: 999px; background: rgba(10,16,30,.78); }   /* stays on screen while the album is in view, never pushed below the display */
                   #albumPos { font-size: 14px; color: #fff; min-width: 70px; text-align: center; }
                   .g-grid { column-width: 240px; column-gap: 14px; }
                   .g-grid[hidden] { display: none; }
@@ -214,8 +215,6 @@
                   #arStart, #arMsg { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); text-align: center; padding: 0 24px; z-index: 5; }
                   #arStart p, #arMsg p { margin: 0 0 18px; font-size: 18px; line-height: 1.5; }
                   #arMsg[hidden], #arStart[hidden] { display: none; }
-                  #arMsg.hint { top: 24px; bottom: auto; transform: none; }
-                  #arMsg.hint p { display: inline-block; margin: 0; padding: 8px 16px; font-size: 16px; background: rgba(0,0,0,.6); border-radius: 999px; }
                   .ar-bottom { position: absolute; z-index: 30000; left: 0; right: 0; bottom: 22px; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; padding: 0 12px; }
                   .ar-btn { color: #fff; text-decoration: none; background: rgba(17,24,39,.85); border: 1px solid rgba(255,255,255,.6); border-radius: 999px; padding: 10px 20px; font-size: 15px; font-weight: 600; cursor: pointer; font-family: inherit; line-height: 1.2; }
                   #arOverlay .a-enter-vr, #arOverlay .a-enter-vr-button, #arOverlay .a-orientation-modal { display: none !important; }    /* no VR / full-screen button */
@@ -295,14 +294,14 @@
         </div>
 
         <!-- banner -->
-        <img src = "static/uploads/1767788866040banner.png" width="100%">
+        <img src = "static/uploads/1795994482461finalcover.png" width="100%">
 
         <!-- footer section start -->
         <footer class="d2c_footer_wrapper" id="myfooter">
             <div class="container">
                 <div class="row">
                     <div class="col-lg-9">
-                        <img src="static/uploads/1767788866037myownlogo.png" class="img-fluid w-100 mb-4" style="max-width: fit-content; max-height: 80px;" alt="Footer Logo">
+                        <img src="static/uploads/1795994482460footer.png" class="img-fluid w-100 mb-4" style="max-width: fit-content; max-height: 80px;" alt="Footer Logo">
                         <p>Connect with me through  <a href="https://www.linkedin.com/in/gaurish-garg-arvr"     target="_blank"     rel="noopener noreferrer"     style="color: white; text-decoration: none;">    LinkedIn! </a><br> Game Design | AR-VR | HCI</p>
                         
                     </div> 
@@ -372,7 +371,6 @@
         <div class="ar-bottom">
             <button type="button" class="ar-btn" id="arFlip">Switch camera</button>
             <a class="ar-btn" href="index.html">Open my portfolio</a>
-            <a class="ar-btn" href="gallery.html">Photo gallery</a>
         </div>
     </div>
     
@@ -382,7 +380,7 @@
       (function () {
         if (!/[?&]ar=1\b/.test(location.search)) return;                       /* AR only when scanned */
         var PORTFOLIO = "index.html";
-        var CFG = {"anim": "clip", "clip": "CardReveal", "custom": "", "demo": false, "index": 0, "model": "static/uploads/ar/1795991291571_visiting_card_animated_11.glb", "position": "0 0 0", "rotation": "90 0 0", "scale": "1.695 1.695 1.695", "speed": 0.3, "target": "static/uploads/ar/1795989493441_targets.mind"};
+        var CFG = {"anim": "clip", "clip": "CardReveal", "custom": "", "demo": false, "index": 0, "model": "static/uploads/ar/1795993665489_visiting_card_animated_14.glb", "position": "0 0 0", "rotation": "90 0 0", "scale": "1.695 1.695 1.695", "speed": 0.3, "target": "static/uploads/ar/1795989493441_targets.mind"};
         /* shown until you save your own tracking file / model under /edit -> AR Card Section */
         var DEMO = {
           target: "static/lib/ar/demo/card.mind",
@@ -433,6 +431,32 @@
         function tag(name, attrs, inner) {
           return '<' + name + Object.keys(attrs || {}).map(function (k) { return ' ' + k + '="' + esc(attrs[k]) + '"'; }).join('') + '>' + (inner || '') + '</' + name + '>';
         }
+        function registerSteady() {                                              /* smooths the card pose MindAR reports, so the model does not shake with the camera's small measuring errors */
+          if (window.AFRAME.components.steady) return;
+          window.AFRAME.registerComponent('steady', {
+            schema: { tau: { default: 0.15 } },                              /* seconds the model takes to follow: bigger = steadier but a little slower to follow */
+            init: function () {
+              var T = window.AFRAME.THREE;
+              this.p = new T.Vector3(); this.q = new T.Quaternion(); this.s = new T.Vector3();
+              this.tp = new T.Vector3(); this.tq = new T.Quaternion(); this.ts = new T.Vector3();
+              this.mine = null; this.t0 = 0;
+            },
+            tick: function () {
+              var o = this.el.object3D;
+              if (!o.visible) { this.mine = null; return; }                      /* card not seen: forget the old pose */
+              if (o.matrix === this.mine) return;                               /* nothing new from the tracker since our last smoothing */
+              var now = performance.now(), m = o.matrix;
+              m.decompose(this.tp, this.tq, this.ts);
+              if (!this.mine) { this.p.copy(this.tp); this.q.copy(this.tq); this.s.copy(this.ts); }      /* first sight: take the pose as it is */
+              else {
+                var k = 1 - Math.exp(-(now - this.t0) / 1000 / Math.max(0.01, this.data.tau));
+                this.p.lerp(this.tp, k); this.q.slerp(this.tq, k); this.s.lerp(this.ts, k);
+              }
+              this.t0 = now;
+              m.compose(this.p, this.q, this.s); this.mine = m;
+            }
+          });
+        }
         function sceneHtml(c) {                                                  /* the same scene as a hand-written MindAR page, put together from the saved settings */
           var model = '';
           if (c.model) {
@@ -441,16 +465,15 @@
             model = tag('a-gltf-model', attrs);
           }
           return tag('a-scene', {
-              embedded: '', 'mindar-image': 'imageTargetSrc: ' + c.target + '; filterMinCF: 0.0005; filterBeta: 300; warmupTolerance: 10; missTolerance: 15;', 'vr-mode-ui': 'enabled: false',
+              embedded: '', 'mindar-image': 'imageTargetSrc: ' + c.target + '; filterMinCF: 0.0003; filterBeta: 150; warmupTolerance: 10; missTolerance: 15;', 'vr-mode-ui': 'enabled: false',
               'device-orientation-permission-ui': 'enabled: false', renderer: 'colorManagement: true;'
             },
             (c.model ? tag('a-assets', {}, tag('a-asset-item', { id: 'myModel', src: c.model })) : '') +
             tag('a-camera', { position: '0 0 0', 'look-controls': 'enabled: false' }) +
-            tag('a-entity', { 'mindar-image-target': 'targetIndex: ' + (c.index || 0) }, model));
+            tag('a-entity', { 'mindar-image-target': 'targetIndex: ' + (c.index || 0), steady: 'tau: 0.15' }, model));
         }
         function releaseProbe() { if (probe) { probe.getTracks().forEach(function (t) { t.stop(); }); probe = null; } }
         function startAR() {
-          say('Loading AR ... point your camera at my visiting card.');
           /* A-Frame first, then MindAR's A-Frame build (it already contains the image-tracking engine). Each file has backup addresses. */
           loadAny(LIBS.aframe)
             .then(function () { return C.anim === 'clip' ? loadAny(LIBS.extras) : null; })
@@ -465,9 +488,9 @@
                 if (s && s.getVideoTracks().some(function (t) { return t.readyState === 'live'; })) return Promise.resolve(s);
                 return real(c).catch(function (err) { camErr = err && err.name; throw err; });
               };
+              registerSteady();
               stage.innerHTML = sceneHtml(C); var sc = stage.querySelector('a-scene');
-              sc.addEventListener('arReady', function () { msgText.textContent = 'Point your camera at my visiting card.'; msg.classList.add('hint'); msg.hidden = false; });
-              sc.addEventListener('arError', function (e) { var why = camErr || (e && e.detail && e.detail.error); say('The camera could not be started by the AR view' + (why ? ' (' + why + ')' : '') + '. Close other apps or tabs that may be using the camera, then reload, or use the buttons below to see my portfolio.'); });
+                            sc.addEventListener('arError', function (e) { var why = camErr || (e && e.detail && e.detail.error); say('The camera could not be started by the AR view' + (why ? ' (' + why + ')' : '') + '. Close other apps or tabs that may be using the camera, then reload, or use the buttons below to see my portfolio.'); });
               var found = stage.querySelector('[mindar-image-target]');
               var mdl = stage.querySelector('a-gltf-model'), speed = Math.max(0.05, parseFloat(C.speed) || 1), started = false, finished = false, remaining = 0;
               function playing(on) { if (mdl) mdl.setAttribute('animation-mixer', clipAttr(C, on ? speed : 0)); }     /* speed 0 = paused where it is */
@@ -499,7 +522,6 @@
             : 'This browser cannot open the camera. Open this page in Chrome or Safari, or use the buttons below to see my portfolio.');
           return;
         }
-        say('Please allow camera access to see my visiting card come alive. Otherwise I will open my portfolio for you.');
         function refused(err) { return err && (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError' || err.name === 'SecurityError'); }
         var CAMKEY = 'arCamera', cur = { face: '', id: '' };                    /* the camera the visitor picked with "Switch camera", remembered on this phone */
         function savedCam() { try { return JSON.parse(localStorage.getItem(CAMKEY) || 'null'); } catch (e) { return null; } }
@@ -655,7 +677,7 @@
         toggle.addEventListener('click', function () { showGrid(grid.hidden); });
         try {
           pf = new St.PageFlip(document.getElementById('album'), {
-            width: 380, height: 520, size: 'stretch', minWidth: 240, maxWidth: 520, minHeight: 330, maxHeight: 720,
+            width: 380, height: 520, size: 'stretch', minWidth: 240, maxWidth: 520, minHeight: 330, maxHeight: Math.max(330, Math.min(720, window.innerHeight - 170)),   /* the book fits the screen, with the buttons */
             showCover: false, usePortrait: true, clickEventForward: true, mobileScrollSupport: true, drawShadow: true, maxShadowOpacity: .5, flippingTime: 700
           });
           pf.loadFromHTML(document.querySelectorAll('#album .g-page'));

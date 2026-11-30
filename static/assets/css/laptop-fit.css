@@ -4,5 +4,6 @@
     body { zoom: 0.9; }
     /* the home hero is meant to fill the screen (92vh): undo the shrink for that one height */
     .d2c_hero_wrapper { height: calc(92vh / 0.9); }
+    .d2c_hero_wrapper.d2c_hero_main { height: auto; min-height: calc(92vh / 0.9); }   /* home hero only: a minimum, not a fixed height */
     .listing-hero-bg { min-height: calc(92vh / 0.9); }
 }
