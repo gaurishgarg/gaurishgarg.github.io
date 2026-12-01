@@ -147,9 +147,19 @@
                             <div class="hero-visual" aria-hidden="true">   <!-- a box opening and letting out the shapes of the site background (static/assets/images/hero_box.*) -->
                                 <picture>
                                     <source srcset="static/assets/images/hero_box_still.png" media="(prefers-reduced-motion: reduce)">
-                                    <img src="static/assets/images/hero_box.webp" class="img-fluid" alt="" width="400" height="400" decoding="async">
+                                    <img src="static/assets/images/hero_box_start.png" data-anim="static/assets/images/hero_box.webp" class="img-fluid" alt="" width="400" height="400" decoding="async">
                                 </picture>
                             </div>
+                            <script>
+                              /* the closed box shows first; the animation starts only once it has fully downloaded, so it always plays from the start (no half-loaded jumps) */
+                              (function () {
+                                var im = document.querySelector('.hero-visual img[data-anim]');
+                                if (!im || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+                                var pre = new Image();
+                                pre.onload = function () { im.src = pre.src; };
+                                pre.src = im.getAttribute('data-anim');
+                              })();
+                            </script>
                             <script>
                               /* phones (box above the text): the box takes the room the text and buttons leave on the first screen, so all three are visible */
                               (function () {
@@ -157,6 +167,7 @@
                                 function fit() {
                                   if (window.innerWidth >= 1200) { box.style.maxWidth = ''; return; }
                                   var text = document.querySelector('#home .col-xl-8');
+                                  if (!text) return;                                   /* still loading: runs again when the page is ready */
                                   var top = box.getBoundingClientRect().top + window.scrollY;
                                   var room = window.innerHeight - top - text.offsetHeight - 24;
                                   box.style.maxWidth = Math.round(Math.max(110, Math.min(340, room))) + 'px';

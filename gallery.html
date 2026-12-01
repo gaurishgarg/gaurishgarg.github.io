@@ -37,18 +37,20 @@
     <link rel="stylesheet" href="static/assets/css/laptop-fit.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
     <script>
-      /* intro animation: once per visit (until the browser tab is closed), never when coming from the card QR (?ar=1), skipped for reduced motion; ?intro=1 replays it */
+      /* intro animation: once per visit (until the browser tab is closed), skipped for reduced motion; ?intro=1 replays it.
+         From the card QR (?ar=1) it is the loading screen of the AR view: it keeps playing until the AR view is ready. */
       (function () {
         try {
           var q = location.search, seen = sessionStorage.getItem('gg_intro_seen'), ar = /[?&]ar=1\b/.test(q), force = /[?&]intro=1\b/.test(q),
               calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
           if (ar) { sessionStorage.setItem('gg_intro_seen', '1'); }
-          if (!calm && (force || (!seen && !ar))) document.documentElement.classList.add('intro-on');
+          if (!calm && (force || ar || !seen)) document.documentElement.classList.add('intro-on');
+          if (!calm && ar) document.documentElement.classList.add('intro-ar');
         } catch (e) { /* storage blocked: no intro */ }
         if (/[?&]ar=1\b/.test(location.search)) document.documentElement.classList.add('ar-mode');   /* opened from the card's QR code: AR only */
       })();
     </script>
-    <style>html.ar-mode body > *:not(#arOverlay) { display: none !important; }</style>
+    <style>html.ar-mode body > *:not(#arOverlay):not(#intro) { display: none !important; }</style>
 </head>
 <body>
     <!--  preloader start  -->
@@ -378,7 +380,7 @@
       (function () {
         if (!/[?&]ar=1\b/.test(location.search)) return;                       /* AR only when scanned */
         var PORTFOLIO = "index.html";
-        var CFG = {"anim": "clip", "clip": "CardReveal", "custom": "", "demo": false, "index": 0, "model": "static/uploads/ar/1795993665489_visiting_card_animated_14.glb", "position": "0 0 0", "rotation": "90 0 0", "scale": "1.695 1.695 1.695", "speed": 0.3, "target": "static/uploads/ar/1795989493441_targets.mind"};
+        var CFG = {"anim": "clip", "clip": "CardReveal", "custom": "", "demo": false, "index": 0, "model": "static/uploads/ar/1796131812944_visiting_card_animated_15_1.glb", "position": "0 0 0", "rotation": "90 0 0", "scale": "1.695 1.695 1.695", "speed": 0.8, "target": "static/uploads/ar/1795989493441_targets.mind"};
         /* shown until you save your own tracking file / model under /edit -> AR Card Section */
         var DEMO = {
           target: "static/lib/ar/demo/card.mind",
@@ -390,7 +392,8 @@
         var overlay = document.getElementById('arOverlay'), stage = document.getElementById('arStage'),
             msg = document.getElementById('arMsg'), msgText = document.getElementById('arMsgText'), probe = null, camErr = '';
 
-        function say(text) { msgText.textContent = text; msg.hidden = false; }
+        function say(text) { msgText.textContent = text; msg.hidden = false; loaded(); }
+        function loaded() { if (window.ggIntroDone) window.ggIntroDone(); }          /* ends the INSIDE GAURISH loading screen */
         function toPortfolio() { location.replace(PORTFOLIO); }
         function load(src) {
           return new Promise(function (ok, fail) {
@@ -489,6 +492,12 @@
               registerSteady();
               stage.innerHTML = sceneHtml(C); var sc = stage.querySelector('a-scene');
                             sc.addEventListener('arError', function (e) { var why = camErr || (e && e.detail && e.detail.error); say('The camera could not be started by the AR view' + (why ? ' (' + why + ')' : '') + '. Close other apps or tabs that may be using the camera, then reload, or use the buttons below to see my portfolio.'); });
+              var arOk = false, modelOk = !stage.querySelector('a-gltf-model');      /* the loading screen stays until the camera view and my model are both ready */
+              function check() { if (arOk && modelOk) loaded(); }
+              sc.addEventListener('arReady', function () { arOk = true; check(); });
+              var gm = stage.querySelector('a-gltf-model');
+              if (gm) { gm.addEventListener('model-loaded', function () { modelOk = true; check(); }); gm.addEventListener('model-error', function () { modelOk = true; check(); }); }
+              setTimeout(loaded, 25000);                                          /* never stuck on the loading screen */
               var found = stage.querySelector('[mindar-image-target]');
               var mdl = stage.querySelector('a-gltf-model'), speed = Math.max(0.05, parseFloat(C.speed) || 1), started = false, finished = false, remaining = 0;
               function playing(on) { if (mdl) mdl.setAttribute('animation-mixer', clipAttr(C, on ? speed : 0)); }     /* speed 0 = paused where it is */
@@ -598,6 +607,7 @@
             <span class="in-chip c5" style="--dx:2.2; --dy:1.25;">Games</span>
         </div>
         <p class="in-welcome">Welcome to my gallery</p>
+        <p class="in-loading">Loading immersive experience<span class="in-dots"><i>.</i><i>.</i><i>.</i></span></p>
         <button type="button" class="in-skip" id="introSkip">Skip</button>
     </div>
     <style>
@@ -630,6 +640,12 @@
       .in-chip.c4 { color: #d6b4ff; border-color: #d6b4ff; background: rgba(214,180,255,.14); }
       .in-chip.c5 { color: #ff9fb5; border-color: #ff9fb5; background: rgba(255,159,181,.14); }
       .in-welcome { margin: 18px 0 0; font-size: 20px; letter-spacing: .04em; opacity: 0; }
+      .in-loading { display: none; margin: 18px 0 0; font-size: 18px; letter-spacing: .04em; color: #cfe5ff; }
+      html.intro-ar .in-welcome, html.intro-ar .in-skip { display: none; }
+      html.intro-ar .in-loading { display: block; }
+      .in-dots i { font-style: normal; animation: inDot 1.2s infinite; opacity: .2; }
+      .in-dots i:nth-child(2) { animation-delay: .2s; } .in-dots i:nth-child(3) { animation-delay: .4s; }
+      @keyframes inDot { 0%, 100% { opacity: .2; } 40% { opacity: 1; } }
       .in-skip { position: absolute; right: 18px; bottom: 22px; cursor: pointer; padding: 8px 18px; border-radius: 999px; color: #fff; background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.35); font-size: 14px; }
       /* timeline (starts when the page has loaded: #intro.go) */
       #intro.go .in-card   { animation: inCardIn .8s .2s ease-out both, inCardOut .5s 1.6s ease-in forwards; }
@@ -658,9 +674,22 @@
           seen(); intro.classList.add('out');
           setTimeout(function () { document.documentElement.classList.remove('intro-on'); }, 700);
         }
+        var arLoad = document.documentElement.classList.contains('intro-ar'), started = 0, arReady = false, loops = 0;
+        function replay() {                                                     /* AR still loading: play it again from the card */
+          if (arReady) { finish(); return; }
+          intro.classList.remove('go'); void intro.offsetWidth; intro.classList.add('go'); started = Date.now(); loops++;
+          setTimeout(replay, 6400);
+        }
+        window.ggIntroDone = function () {                                      /* the AR view is ready: end after the skills have come out */
+          if (!arLoad || arReady) return; arReady = true;
+          var left = started ? Math.max(0, 4600 - (Date.now() - started)) : 0;
+          setTimeout(finish, loops ? 0 : left);
+        };
         if (document.documentElement.classList.contains('intro-on')) {
-          var begin = function () { setTimeout(function () { intro.classList.add('go'); setTimeout(finish, 6400); }, 250); };
-          if (document.readyState === 'complete') begin(); else window.addEventListener('load', begin);
+          var begin = arLoad
+            ? function () { started = Date.now(); intro.classList.add('go'); setTimeout(replay, 6400); }
+            : function () { setTimeout(function () { intro.classList.add('go'); setTimeout(finish, 6400); }, 250); };
+          if (arLoad || document.readyState === 'complete') begin(); else window.addEventListener('load', begin);   /* AR: at once, as the loading screen */
           document.getElementById('introSkip').addEventListener('click', finish);
         }
       })();
