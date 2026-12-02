@@ -224,6 +224,35 @@
                   .ar-btn { color: #fff; text-decoration: none; background: rgba(17,24,39,.85); border: 1px solid rgba(255,255,255,.6); border-radius: 999px; padding: 10px 20px; font-size: 15px; font-weight: 600; cursor: pointer; font-family: inherit; line-height: 1.2; }
                   #arOverlay .a-enter-vr, #arOverlay .a-enter-vr-button, #arOverlay .a-orientation-modal { display: none !important; }    /* no VR / full-screen button */
                   body.ar-open { overflow: hidden; }
+                  /* guide: a card-shaped frame to line the visiting card up in; the animation starts once it is held there */
+                  #arGuide { position: absolute; inset: 0; z-index: 6; pointer-events: none; text-align: center; }
+                  #arGuide[hidden] { display: none; }
+                  .ag-frame { position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: min(82vw, 440px); aspect-ratio: 85 / 55; border-radius: 14px; box-shadow: 0 0 0 200vmax rgba(5,10,20,.38); transition: scale .3s; }   /* centred on the screen, where the camera looks */
+                  .ag-text { position: absolute; left: 0; right: 0; top: calc(50% + min(82vw, 440px) * 0.3235 + 6px); padding: 0 20px; display: flex; flex-direction: column; align-items: center; }
+                  .ag-frame i { position: absolute; width: 34px; height: 34px; border: 4px solid #fff; transition: border-color .25s, transform .25s; }
+                  .ag-frame i:nth-child(1) { left: -2px; top: -2px; border-right: 0; border-bottom: 0; border-top-left-radius: 14px; }
+                  .ag-frame i:nth-child(2) { right: -2px; top: -2px; border-left: 0; border-bottom: 0; border-top-right-radius: 14px; }
+                  .ag-frame i:nth-child(3) { left: -2px; bottom: -2px; border-right: 0; border-top: 0; border-bottom-left-radius: 14px; }
+                  .ag-frame i:nth-child(4) { right: -2px; bottom: -2px; border-left: 0; border-top: 0; border-bottom-right-radius: 14px; }
+                  #arGuide.seek .ag-frame { animation: agPulse 1.6s ease-in-out infinite; }
+                  @keyframes agPulse { 0%, 100% { scale: 1; } 50% { scale: 1.035; } }
+                  #arGuide.adjust .ag-frame i { border-color: #ffc861; }
+                  #arGuide.hold .ag-frame i, #arGuide.lock .ag-frame i { border-color: #4ade80; }
+                  #arGuide.lock .ag-frame { scale: .94; }
+                  .ag-ghost { position: absolute; inset: 18% 22%; border: 2px dashed rgba(255,255,255,.45); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 12px; letter-spacing: .08em; color: rgba(255,255,255,.7); }
+                  #arGuide:not(.seek) .ag-ghost { display: none; }
+                  .ag-ring { position: absolute; left: 50%; top: 50%; width: 74px; height: 74px; transform: translate(-50%, -50%) rotate(-90deg); opacity: 0; transition: opacity .2s; }
+                  #arGuide.hold .ag-ring, #arGuide.lock .ag-ring { opacity: 1; }
+                  .ag-ring circle { fill: none; stroke-width: 7; }
+                  .ag-ring .bg { stroke: rgba(255,255,255,.25); } .ag-ring .fg { stroke: #4ade80; stroke-linecap: round; stroke-dasharray: 201; stroke-dashoffset: 201; }
+                  .ag-arrow { position: absolute; font-size: 34px; line-height: 1; color: #ffc861; opacity: 0; transition: opacity .2s; }
+                  .ag-arrow.on { opacity: 1; animation: agNudge 1s ease-in-out infinite; }
+                  @keyframes agNudge { 50% { translate: var(--dx, 0) var(--dy, 0); } }
+                  .ag-title { margin: 22px 0 6px; font-size: 19px; font-weight: 700; text-shadow: 0 1px 6px rgba(0,0,0,.7); }
+                  .ag-tip { margin: 0; font-size: 15px; opacity: .9; max-width: 440px; min-height: 2.6em; text-shadow: 0 1px 6px rgba(0,0,0,.7); }
+                  #arGuide.play .ag-text { top: 0; }
+                  #arGuide.play .ag-frame, #arGuide.play .ag-tip { display: none; }
+                  #arGuide.play .ag-title { margin-top: 18px; font-size: 14px; font-weight: 600; background: rgba(17,24,39,.75); padding: 6px 14px; border-radius: 999px; }
                 </style>
 
                 <div class="container">
@@ -368,6 +397,18 @@
     <div id="arOverlay" hidden role="dialog" aria-modal="true" aria-label="Augmented reality view">
         <div id="arStage"></div>
         <div id="arMsg" hidden><p id="arMsgText"></p></div>
+        <div id="arGuide" hidden aria-live="polite">
+            <div class="ag-frame">
+                <i></i><i></i><i></i><i></i>
+                <div class="ag-ghost">YOUR CARD HERE</div>
+                <svg class="ag-ring" viewBox="0 0 74 74"><circle class="bg" cx="37" cy="37" r="32"/><circle class="fg" cx="37" cy="37" r="32"/></svg>
+                <span class="ag-arrow" data-dir="left" style="left:10px;top:calc(50% - 17px);--dx:-8px">&#8592;</span>
+                <span class="ag-arrow" data-dir="right" style="right:10px;top:calc(50% - 17px);--dx:8px">&#8594;</span>
+                <span class="ag-arrow" data-dir="up" style="top:8px;left:calc(50% - 10px);--dy:-8px">&#8593;</span>
+                <span class="ag-arrow" data-dir="down" style="bottom:8px;left:calc(50% - 10px);--dy:8px">&#8595;</span>
+            </div>
+            <div class="ag-text"><p class="ag-title"></p><p class="ag-tip"></p></div>
+        </div>
         <div class="ar-bottom">
             <button type="button" class="ar-btn" id="arFlip">Switch camera</button>
             <a class="ar-btn" href="index.html">Open my portfolio</a>
@@ -501,14 +542,79 @@
               var found = stage.querySelector('[mindar-image-target]');
               var mdl = stage.querySelector('a-gltf-model'), speed = Math.max(0.05, parseFloat(C.speed) || 1), started = false, finished = false, remaining = 0;
               function playing(on) { if (mdl) mdl.setAttribute('animation-mixer', clipAttr(C, on ? speed : 0)); }     /* speed 0 = paused where it is */
+              /* ---- guide: line the card up in the frame, hold it there, then the animation starts ---- */
+              var G = document.getElementById('arGuide'), gTitle = G.querySelector('.ag-title'), gTip = G.querySelector('.ag-tip'),
+                  gFrame = G.querySelector('.ag-frame'), gRing = G.querySelector('.ag-ring .fg'), gArrows = G.querySelectorAll('.ag-arrow');
+              var HOLD_MS = 1300, phase = 'wait', seen = false, holdFrom = 0, seekFrom = 0, lastTip = -1;
+              var TIPS = ['Hold your phone 20 to 30 cm above the card.', 'Lay the card flat, in good light.', 'Tilt the card a little to avoid glare on it.', 'Keep the whole card on the screen.'];
+              function guide(state, title, tip, arrow) {
+                G.hidden = false; G.className = state; gTitle.textContent = title; gTip.textContent = tip || '';
+                gArrows.forEach(function (a) { a.classList.toggle('on', a.getAttribute('data-dir') === arrow); });
+              }
+              function ring(f) { gRing.style.strokeDashoffset = String(201 * (1 - Math.max(0, Math.min(1, f)))); }
+              function setModel(on) { if (mdl) mdl.object3D.visible = on; }
+              function seek() {
+                if (phase !== 'seek') { phase = 'seek'; seekFrom = performance.now(); lastTip = -1; }
+                var k = Math.floor((performance.now() - seekFrom) / 4500) % TIPS.length;      /* a new tip every few seconds while looking */
+                if (k !== lastTip) { lastTip = k; guide('seek', 'Point the camera at my visiting card', (performance.now() - seekFrom) < 4500 ? 'Line it up inside the frame.' : TIPS[k]); }
+                ring(0);
+              }
+              function fit() {                                                   /* where the card is on the screen, compared with the frame */
+                var T = window.AFRAME.THREE, cam = sc.camera, o = found.object3D; if (!cam) return { ok: false, why: 'far' };
+                o.updateMatrixWorld(true);
+                var cv = sc.canvas.getBoundingClientRect(), fr = gFrame.getBoundingClientRect();
+                function px(x, y) { var v = new T.Vector3(x, y, 0).applyMatrix4(o.matrixWorld).project(cam); return { x: cv.left + (v.x + 1) / 2 * cv.width, y: cv.top + (1 - v.y) / 2 * cv.height }; }
+                var l = px(-0.5, 0), r = px(0.5, 0), c = px(0, 0), w = Math.hypot(r.x - l.x, r.y - l.y);
+                var fx = fr.left + fr.width / 2, fy = fr.top + fr.height / 2, dx = (c.x - fx) / fr.width, dy = (c.y - fy) / fr.height;
+                if (w < fr.width * 0.5) return { ok: false, why: 'far' };
+                if (w > fr.width * 1.45) return { ok: false, why: 'near' };
+                if (Math.abs(dx) > 0.22 || Math.abs(dy) > 0.28) return { ok: false, why: 'off', dir: Math.abs(dx) / 0.22 > Math.abs(dy) / 0.28 ? (dx > 0 ? 'left' : 'right') : (dy > 0 ? 'up' : 'down') };
+                return { ok: true };
+              }
+              function start() {                                                 /* lined up and held: show the model and play */
+                phase = 'play'; guide('lock', 'Here we go!', ''); ring(1);
+                if (navigator.vibrate) try { navigator.vibrate(35); } catch (e) {}
+                setTimeout(function () { if (phase === 'play') G.hidden = true; }, 700);
+                setModel(true);
+                if (C.anim !== 'clip' || !mdl || finished) return;
+                if (!started) { started = true; mdl.addEventListener('animation-finished', done); }
+                playing(true);
+              }
+              function step() {
+                if (phase === 'seek' || phase === 'hold' || phase === 'adjust') {
+                  if (!seen) { seek(); }
+                  else {
+                    var f = fit();
+                    if (f.ok) {
+                      if (phase !== 'hold') { phase = 'hold'; holdFrom = performance.now(); guide('hold', 'Hold it there…', 'Keep the card still for a moment.'); }
+                      var k = (performance.now() - holdFrom) / HOLD_MS; ring(k);
+                      if (k >= 1) start();
+                    } else {
+                      phase = 'adjust'; ring(0);
+                      if (f.why === 'far') guide('adjust', 'Move a little closer', 'Let the card fill the frame.');
+                      else if (f.why === 'near') guide('adjust', 'Move back a little', 'The whole card should fit inside the frame.');
+                      else guide('adjust', 'Move the card into the frame', 'Follow the arrow.', f.dir);
+                    }
+                  }
+                }
+                requestAnimationFrame(step);
+              }
+              setModel(false);
+              if (gm) gm.addEventListener('model-loaded', function () { if (phase !== 'play') setModel(false); });
+              function begin() { if (phase === 'wait') { seek(); requestAnimationFrame(step); } }
+              var camReady = false, introGone = !document.documentElement.classList.contains('intro-on') || window.ggIntroGone;
+              function maybeBegin() { if (camReady && introGone) begin(); }                /* the guide starts once the loading screen has gone */
+              sc.addEventListener('arReady', function () { camReady = true; maybeBegin(); });
+              document.addEventListener('gg-intro-gone', function () { introGone = true; maybeBegin(); });
               if (found) {
-                found.addEventListener('targetFound', function () {              /* the model shows only while the card is seen */
-                  msg.hidden = true;
-                  if (C.anim !== 'clip' || !mdl || finished) return;
-                  if (!started) { started = true; mdl.addEventListener('animation-finished', done); }
-                  playing(true);                                                 /* first sight: from the start; later: carry on where it stopped */
+                found.addEventListener('targetFound', function () {
+                  seen = true; msg.hidden = true;
+                  if (phase === 'paused') { phase = 'play'; G.hidden = true; setModel(true); if (started && !finished) playing(true); }   /* card back: carry on where it stopped */
                 });
-                found.addEventListener('targetLost', function () { if (started && !finished) playing(false); });
+                found.addEventListener('targetLost', function () {
+                  seen = false;
+                  if (phase === 'play' && !finished) { phase = 'paused'; if (started) playing(false); guide('play', 'Bring the card back into view to carry on'); }
+                });
               }
               function done() {                                                  /* every clip of the model has reached its end */
                 var mix = mdl.components['animation-mixer'];
@@ -672,7 +778,7 @@
         function finish() {
           if (!intro || intro.classList.contains('out')) return;
           seen(); intro.classList.add('out');
-          setTimeout(function () { document.documentElement.classList.remove('intro-on'); }, 700);
+          setTimeout(function () { document.documentElement.classList.remove('intro-on'); window.ggIntroGone = true; document.dispatchEvent(new Event('gg-intro-gone')); }, 700);
         }
         var arLoad = document.documentElement.classList.contains('intro-ar'), started = 0, arReady = false, loops = 0;
         function replay() {                                                     /* AR still loading: play it again from the card */
