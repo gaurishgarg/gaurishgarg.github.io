@@ -225,10 +225,10 @@
                   #arOverlay .a-enter-vr, #arOverlay .a-enter-vr-button, #arOverlay .a-orientation-modal { display: none !important; }    /* no VR / full-screen button */
                   body.ar-open { overflow: hidden; }
                   /* guide: a card-shaped frame to line the visiting card up in; the animation starts once it is held there */
-                  #arGuide { position: absolute; inset: 0; z-index: 6; pointer-events: none; text-align: center; }
+                  #arGuide { --agw: min(58vw, 290px, 40vh * 0.647); position: absolute; inset: 0; z-index: 6; pointer-events: none; text-align: center; }   /* frame width: a vertical card, 55 x 85 */
                   #arGuide[hidden] { display: none; }
-                  .ag-frame { position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: min(82vw, 440px); aspect-ratio: 85 / 55; border-radius: 14px; box-shadow: 0 0 0 200vmax rgba(5,10,20,.38); transition: scale .3s; }   /* centred on the screen, where the camera looks */
-                  .ag-text { position: absolute; left: 0; right: 0; top: calc(50% + min(82vw, 440px) * 0.3235 + 6px); padding: 0 20px; display: flex; flex-direction: column; align-items: center; }
+                  .ag-frame { position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: var(--agw); aspect-ratio: 55 / 85; border-radius: 14px; box-shadow: 0 0 0 200vmax rgba(5,10,20,.38); transition: scale .3s; }   /* centred on the screen, where the camera looks */
+                  .ag-text { position: absolute; left: 0; right: 0; top: calc(50% + var(--agw) * 0.7727 + 6px); padding: 0 20px; display: flex; flex-direction: column; align-items: center; }
                   .ag-frame i { position: absolute; width: 34px; height: 34px; border: 4px solid #fff; transition: border-color .25s, transform .25s; }
                   .ag-frame i:nth-child(1) { left: -2px; top: -2px; border-right: 0; border-bottom: 0; border-top-left-radius: 14px; }
                   .ag-frame i:nth-child(2) { right: -2px; top: -2px; border-left: 0; border-bottom: 0; border-top-right-radius: 14px; }
@@ -239,7 +239,7 @@
                   #arGuide.adjust .ag-frame i { border-color: #ffc861; }
                   #arGuide.hold .ag-frame i, #arGuide.lock .ag-frame i { border-color: #4ade80; }
                   #arGuide.lock .ag-frame { scale: .94; }
-                  .ag-ghost { position: absolute; inset: 18% 22%; border: 2px dashed rgba(255,255,255,.45); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 12px; letter-spacing: .08em; color: rgba(255,255,255,.7); }
+                  .ag-ghost { position: absolute; inset: 22% 16%; border: 2px dashed rgba(255,255,255,.45); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 12px; letter-spacing: .08em; color: rgba(255,255,255,.7); }
                   #arGuide:not(.seek) .ag-ghost { display: none; }
                   .ag-ring { position: absolute; left: 50%; top: 50%; width: 74px; height: 74px; transform: translate(-50%, -50%) rotate(-90deg); opacity: 0; transition: opacity .2s; }
                   #arGuide.hold .ag-ring, #arGuide.lock .ag-ring { opacity: 1; }
@@ -442,8 +442,13 @@
             s.onerror = function () { fail(new Error('Could not load ' + src)); }; document.head.appendChild(s);
           });
         }
-        function loadAny(urls) {                                                 /* try the addresses one after another until one works */
-          return urls.reduce(function (p, u) { return p.catch(function () { return load(u); }); }, Promise.reject());
+        var tried = [];
+        function wait(ms) { return new Promise(function (ok) { setTimeout(ok, ms); }); }
+        function loadAny(urls) {                                                 /* this site's copy (twice, in case the network blinked), then the backups */
+          var list = [urls[0], urls[0] + '?retry=' + Date.now()].concat(urls.slice(1));
+          return list.reduce(function (p, u, k) {
+            return p.catch(function () { return (k === 1 ? wait(1500) : Promise.resolve()).then(function () { return load(u); }).catch(function (e) { tried.push(u.split('?')[0].replace(location.origin, '')); throw e; }); });
+          }, Promise.reject());
         }
         /* the libraries are kept on this site (static/lib/ar); the CDN addresses are only a backup */
         var LIBS = {
@@ -624,7 +629,11 @@
                 setTimeout(function () { location.replace(PORTFOLIO); }, 600);    /* a moment on the last pose, then the portfolio */
               }
             })
-            .catch(function (err) { releaseProbe(); say('The AR view could not be loaded' + (err && err.message ? ' (' + err.message.slice(0, 120) + ')' : '') + '. You can open my portfolio or the gallery with the buttons below.'); });
+            .catch(function (err) {
+              releaseProbe();
+              var what = tried.length ? ' (could not download: ' + tried.filter(function (u, i, a) { return a.indexOf(u) === i; }).map(function (u) { return u.split('/').pop(); }).join(', ') + ')' : (err && err.message ? ' (' + err.message.slice(0, 120) + ')' : '');
+              say('The AR view could not be loaded' + what + '. Check the internet connection and reload, or use the buttons below to see my portfolio.');
+            });
         }
 
         overlay.hidden = false; document.body.classList.add('ar-open');
