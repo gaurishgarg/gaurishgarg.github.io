@@ -50,7 +50,7 @@
         if (/[?&]ar=1\b/.test(location.search)) document.documentElement.classList.add('ar-mode');   /* opened from the card's QR code: AR only */
       })();
     </script>
-    <style>html.ar-mode body > *:not(#arOverlay):not(#intro) { display: none !important; }</style>
+    <style>html.ar-mode body > *:not(#arOverlay):not(#intro):not(#arAsk):not(#arPreview):not(#arSkip) { display: none !important; }</style>
 </head>
 <body>
     <!--  preloader start  -->
@@ -224,6 +224,48 @@
                   .ar-btn { color: #fff; text-decoration: none; background: rgba(17,24,39,.85); border: 1px solid rgba(255,255,255,.6); border-radius: 999px; padding: 10px 20px; font-size: 15px; font-weight: 600; cursor: pointer; font-family: inherit; line-height: 1.2; }
                   #arOverlay .a-enter-vr, #arOverlay .a-enter-vr-button, #arOverlay .a-orientation-modal { display: none !important; }    /* no VR / full-screen button */
                   body.ar-open { overflow: hidden; }
+                  /* camera: asked politely first; if refused, explained and asked again */
+                  #arAsk { position: fixed; inset: 0; z-index: 22000; display: flex; align-items: center; justify-content: center; padding: 10px; background: rgba(8,13,24,.86);   /* no blur filter: Chrome refuses its camera button under one */ color: #fff; font-family: inherit; }
+                  #arAsk[hidden] { display: none; }
+                  .ask-card { width: min(100%, 420px); background: #111a2c; border: 1px solid rgba(120,170,255,.25); border-radius: 18px; padding: 24px 12px; text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,.5); }   /* nothing may cover or clip the browser's camera button */
+                  .ask-icon { font-size: 40px; line-height: 1; margin-bottom: 10px; }
+                  .ask-card > *:not(.ask-btns) { margin-left: 8px; margin-right: 8px; }
+                  .ask-card h3 { color: #fff; font-size: 21px; margin: 0 0 8px; text-transform: none; }
+                  .ask-card p { margin: 0 0 14px; font-size: 15px; line-height: 1.5; color: #cdd8ea; }
+                  .ask-card ol { text-align: left; margin: 4px 0 16px; padding-left: 22px; font-size: 15px; line-height: 1.55; color: #e6edf8; }
+                  .ask-card ol li { margin-bottom: 6px; }
+                  .ask-card b { color: #fff; }
+                  .ask-btns { display: flex; flex-direction: column; gap: 10px; }
+                  .ask-btns button, .ask-btns a { display: block; width: 100%; border-radius: 999px; padding: 12px 16px; font-size: 16px; font-weight: 600; text-decoration: none; border: 0; cursor: pointer; }
+                  .ask-main { background: linear-gradient(90deg, #3b82f6, #22d3ee); color: #fff; }
+                  .ask-alt { background: transparent; color: #cdd8ea !important; border: 1px solid rgba(255,255,255,.25) !important; }
+                  .ask-skip { border: 0 !important; padding: 6px !important; font-size: 14px !important; font-weight: 500 !important; opacity: .75; }
+                  /* skipped: a short goodbye, then the portfolio */
+                  #arSkip { position: fixed; inset: 0; z-index: 23000; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 24px; background: #0b1220; color: #fff; }
+                  #arSkip[hidden] { display: none; }
+                  #arSkip p { margin: 0 0 12px; font-size: 22px; font-weight: 700; opacity: 0; transform: translateY(10px); transition: opacity .5s, transform .5s; }
+                  #arSkip p.small { font-size: 17px; font-weight: 500; color: #cfe2ff; }
+                  #arSkip p.on, #arSkip a.on { opacity: 1; transform: none; }
+                  #arSkip a { margin-top: 14px; border-radius: 999px; padding: 12px 22px; font-size: 16px; font-weight: 600; text-decoration: none; color: #fff; background: linear-gradient(90deg, #3b82f6, #22d3ee); opacity: 0; transition: opacity .5s; }
+                  camera.ask-main { display: block; margin: 0 auto; min-height: 46px; padding: 0 28px; border-radius: 999px; background: #2563eb; color: #fff; font-size: 16px; font-weight: 600; }
+                  #arAsk.native #askMain { display: none; }
+                  .ask-hint { font-size: 14px !important; color: #e6edf8 !important; background: rgba(255,255,255,.06); border-radius: 10px; padding: 10px 12px; }
+                  /* no camera: the same animation, played on the page, over my portfolio */
+                  #arPreview { position: fixed; inset: 0; z-index: 22500; background: #0b1220; }
+                  #arPreview[hidden] { display: none; }
+                  #arPreview .pv-bg { position: absolute; inset: 0; pointer-events: none; background: #121820 url("static/assets/images/mybg.png") center / auto repeat; opacity: 0; transition: opacity 1s; }
+                  #arPreview .a-enter-vr, #arPreview .a-enter-ar, #arPreview .a-fullscreen { display: none !important; }
+                  #pvStage, #pvStage a-scene { position: absolute; inset: 0; width: 100%; height: 100%; }
+                  #pvStage { opacity: 0; transition: opacity .8s; } #pvStage.on { opacity: 1; }   /* shown once the camera is placed */
+                  #pvText { position: absolute; left: 0; right: 0; top: 30%; text-align: center; padding: 0 24px; pointer-events: none; }
+                  #pvText p { margin: 0 0 12px; font-size: 22px; font-weight: 700; color: #fff; text-shadow: 0 2px 12px rgba(0,0,0,.8); opacity: 0; transform: translateY(10px); transition: opacity .5s, transform .5s; }
+                  #pvText p.small { font-size: 17px; font-weight: 500; color: #cfe2ff; }
+                  #pvText p.on { opacity: 1; transform: none; }
+                  #pvText.gone p { opacity: 0; transition: opacity .6s; }
+                  #pvBar { position: absolute; left: 0; right: 0; bottom: max(18px, env(safe-area-inset-bottom)); display: flex; justify-content: center; gap: 10px; opacity: 0; transition: opacity .5s; }
+                  #pvBar.on { opacity: 1; }
+                  #pvBar button, #pvBar a { cursor: pointer; border-radius: 999px; padding: 9px 16px; font-size: 14px; font-weight: 600; text-decoration: none; border: 1px solid rgba(255,255,255,.3); background: rgba(15,22,36,.75); color: #fff; }
+                  .ask-note { font-size: 13px !important; opacity: .75; margin-top: 12px !important; margin-bottom: 0 !important; }
                   /* guide: a card-shaped frame to line the visiting card up in; the animation starts once it is held there */
                   #arGuide { --agw: min(58vw, 290px, 40vh * 0.647); position: absolute; inset: 0; z-index: 6; pointer-events: none; text-align: center; }   /* frame width: a vertical card, 55 x 85 */
                   #arGuide[hidden] { display: none; }
@@ -392,7 +434,7 @@
          <script src="static/assets/js/smooth-scroll.js"></script>
          
 
-    <!-- AR layer: only when the card's QR code is scanned (/ar.html -> gallery.html?ar=1). Asks for the camera at once:
+    <!-- AR layer: only when the card's QR code is scanned (/ar.html -> gallery.html?ar=1). Explains, then asks for the camera:
          allowed -> AR with buttons to the portfolio / gallery; refused, unavailable or no answer in time -> straight to the portfolio. -->
     <div id="arOverlay" hidden role="dialog" aria-modal="true" aria-label="Augmented reality view">
         <div id="arStage"></div>
@@ -412,6 +454,37 @@
         <div class="ar-bottom">
             <button type="button" class="ar-btn" id="arFlip">Switch camera</button>
             <a class="ar-btn" href="index.html?from=ar">Open my portfolio</a>
+        </div>
+    </div>
+    <div id="arPreview" hidden aria-live="polite">
+        <div id="pvStage"></div>
+        <div id="pvText">
+            <p id="pvLine1">Camera's off.</p>
+            <p class="small">So I can't pop out of your card&hellip;</p>
+            <p class="small">&hellip;but here's what you'd have seen.</p>
+        </div>
+        <div id="pvBar">
+            <button type="button" id="pvSkip">Skip &rsaquo;</button>
+        </div>
+    </div>
+    <div id="arSkip" hidden aria-live="polite">
+        <p>You skipped the animation.</p>
+        <p class="small">No worries &mdash; there's plenty more to explore.</p>
+        <a href="index.html?from=ar">Explore my portfolio &rsaquo;</a>
+    </div>
+    <div id="arAsk" hidden role="dialog" aria-modal="true" aria-labelledby="askTitle">
+        <div class="ask-card">
+            <div class="ask-icon" id="askIcon">&#128247;</div>
+            <h3 id="askTitle"></h3>
+            <div id="askBody"></div>
+            <div class="ask-btns">
+                <!-- New Chrome: the browser's own camera button (<camera>). It can ask again even after a refusal, with no trip to the settings.
+                     Other browsers ignore the tag and show our own button inside it. -->
+                <camera id="askCam" class="ask-main"><button type="button" class="ask-main" id="askMain"></button></camera>
+                <button type="button" class="ask-alt" id="askNoCam">Watch without camera</button>
+                <button type="button" class="ask-alt ask-skip" id="askSkip">Skip the animation</button>
+            </div>
+            <p class="ask-note">Your camera is only used to find the card on this phone. Nothing is recorded or sent anywhere.</p>
         </div>
     </div>
     
@@ -701,12 +774,110 @@
             return md.getUserMedia({ video: true, audio: false });               /* e.g. a laptop: whatever camera there is */
           });
         }
-        backCamera().then(function (stream) {
-          probe = stream; cur = info(stream); startAR();                          /* allowed: the stream is kept and handed to the AR view */
-        }, function (err) {
-          if (refused(err)) { toPortfolio(); return; }                           /* the visitor said no (or the browser blocks the camera for this site) */
-          say('The camera could not be started' + (err && err.name ? ' (' + err.name + ')' : '') + '. Use the buttons below to see my portfolio.');
-        });
+        /* ---- asking for the camera: explain first, then the browser's own question; if refused, explain how to allow it and ask again ---- */
+        var ask = document.getElementById('arAsk'), askTitle = document.getElementById('askTitle'), askBody = document.getElementById('askBody'),
+            askMain = document.getElementById('askMain'), askIcon = document.getElementById('askIcon'), onMain = null, asking = false, live = false, refusals = 0;
+        function panel(icon, title, html, button, fn) {
+          askIcon.innerHTML = icon; askTitle.textContent = title; askBody.innerHTML = html; askMain.textContent = button; onMain = fn; ask.hidden = false;
+        }
+        askMain.addEventListener('click', function () { if (onMain) onMain(); });
+        var NATIVE = 'HTMLCameraElement' in window, cam = document.getElementById('askCam');
+        if (NATIVE) {                                                           /* the browser's own camera button: it can re-ask even after a refusal */
+          ask.classList.add('native');
+          try { cam.setConstraints({ facingMode: { ideal: 'environment' } }); } catch (e) { try { cam.setConstraints({ video: { facingMode: { ideal: 'environment' } } }); } catch (e2) {} }
+          cam.addEventListener('track', function () {
+            if (live || !cam.track) return; live = true; ask.hidden = true;
+            var st = new MediaStream([cam.track]); probe = st; cur = info(st); startAR();
+          });
+          cam.addEventListener('error', function () {                          /* refused through Chrome's button (a dismissed question just leaves the buttons there) */
+            if (live) return;
+            if (cam.error && cam.error.name === 'NotAllowedError') { refusals++; denied(); return; }
+            if (navigator.permissions) navigator.permissions.query({ name: 'camera' }).then(function (q) { if (q.state === 'denied') { refusals++; denied(); } }, function () {});
+          });
+        }
+        function go() {                                                         /* the browser's own camera question */
+          if (asking || live) return; asking = true;
+          backCamera().then(function (stream) {
+            asking = false; live = true; ask.hidden = true;
+            probe = stream; cur = info(stream); startAR();                        /* allowed: the stream is kept and handed to the AR view */
+          }, function (err) {
+            asking = false;
+            if (refused(err)) { refusals++; denied(); return; }                  /* said no, or the browser blocks the camera for this site */
+            ask.hidden = true;
+            say('The camera could not be started' + (err && err.name ? ' (' + err.name + ')' : '') + '. Use the buttons below to see my portfolio.');
+          });
+        }
+        function first() {
+          panel('&#128247;', 'See me come out of my card', '<p>Allow the camera to watch it on the card, or watch it right here.</p>', 'Start AR (allow camera)', go);
+        }
+        /* ---- no camera: nothing for the visitor to fix. Three short lines, then the same animation plays on the page, over my portfolio ---- */
+        var previewing = false;
+        var skipping = false;
+        function skip() {                                                       /* route 3: no animation at all - a short goodbye, then the portfolio */
+          if (skipping) return; skipping = true; loaded();
+          ask.hidden = true;
+          var pv = document.getElementById('arPreview'); pv.hidden = true;            /* stop the on-page animation and the page behind it */
+          var sc3 = pv.querySelector('a-scene'); if (sc3 && sc3.pause) try { sc3.pause(); } catch (e) {}
+          document.getElementById('pvStage').innerHTML = ''; 
+          var sk = document.getElementById('arSkip'), items = sk.querySelectorAll('p, a'); sk.hidden = false;
+          [0, 700, 1400].forEach(function (t, i) { setTimeout(function () { items[i].classList.add('on'); }, t); });
+          setTimeout(toPortfolio, 4200);
+        }
+        document.getElementById('askSkip').addEventListener('click', skip);
+        document.getElementById('pvSkip').addEventListener('click', skip);
+        document.getElementById('askNoCam').addEventListener('click', function () { chose = true; denied(); });
+        var chose = false;
+        function denied() {                                                     /* route 2: refused (or chose no camera): what they would have seen, on the page */
+          if (previewing || skipping || live) return; previewing = true;
+          if (chose) {                                                          /* they picked it: no "you refused" tone */
+            var L = document.querySelectorAll('#pvText p');
+            L[0].textContent = 'No camera? No problem.'; L[1].innerHTML = 'Scanned, my card does this&hellip;'; L[2].innerHTML = '&hellip;and here it is, right on your screen.';
+          }
+          ask.hidden = true; loaded();
+          var pv = document.getElementById('arPreview'), txt = document.getElementById('pvText'), bar = document.getElementById('pvBar'), lines = txt.querySelectorAll('p');
+          var bg = document.createElement('div'); bg.className = 'pv-bg';           /* the website's own background pattern (not the page itself) */
+          pv.insertBefore(bg, pv.firstChild); pv.hidden = false;
+          [0, 1100, 2200].forEach(function (t, i) { setTimeout(function () { lines[i].classList.add('on'); }, t); });
+          var seqDone = new Promise(function (ok) { setTimeout(ok, 3600); });
+          if (!C.model) { seqDone.then(function () { setTimeout(toPortfolio, 1500); }); return; }      /* no model saved yet: nothing to show */
+          loadAny(LIBS.aframe)
+            .then(function () { return C.anim === 'clip' ? loadAny(LIBS.extras) : null; })
+            .then(function () {
+              var st = document.getElementById('pvStage');
+              st.innerHTML = tag('a-scene', { embedded: '', 'vr-mode-ui': 'enabled: false', 'loading-screen': 'enabled: false', renderer: 'alpha: true; antialias: true; colorManagement: true', background: 'transparent: true' },
+                tag('a-entity', { light: 'type: hemisphere; color: #ffffff; groundColor: #334466; intensity: 1.3' }) +
+                tag('a-entity', { light: 'type: directional; intensity: 1.5', position: '1 2 2' }) +
+                tag('a-entity', { id: 'pvCam', camera: 'fov: 38; active: true', 'look-controls': 'enabled: false', 'wasd-controls': 'enabled: false' }) +
+                tag('a-entity', { rotation: C.rotation || '90 0 0' }, tag('a-gltf-model', { id: 'pvModel', src: C.model })));   /* turned exactly as on the card in AR */
+              var m = st.querySelector('#pvModel'), camEl = st.querySelector('#pvCam'), ready = new Promise(function (ok) { m.addEventListener('model-loaded', ok); m.addEventListener('model-error', ok); });
+              return Promise.all([ready, seqDone]).then(function () {
+                var T = window.AFRAME.THREE, box = new T.Box3().setFromObject(m.object3D), c = box.getCenter(new T.Vector3()), sz = box.getSize(new T.Vector3());
+                /* the card faces the screen, as if the phone were held in line with it (tilted a little, so my face shows);
+                   the whole scene - card, me and the skills - fits on any screen shape */
+                var W = Math.max(sz.x, 0.5) * 1.25, Hh = Math.max(sz.y, 0.5) * 1.25, vf = 38 * Math.PI / 180, asp = st.clientWidth / Math.max(1, st.clientHeight);
+                var hf = 2 * Math.atan(Math.tan(vf / 2) * asp), dist = 1.35 * Math.max((Hh / 2) / Math.tan(vf / 2), (W / 2) / Math.tan(hf / 2)) + sz.z;
+                var tilt = (window.PV_TILT != null ? window.PV_TILT : 38) * Math.PI / 180, cy0 = c.y + Hh * 0.08;
+                camEl.setAttribute('position', c.x + ' ' + (cy0 - Math.sin(tilt) * dist) + ' ' + (c.z + Math.cos(tilt) * dist));   /* set through A-Frame, which would otherwise reset the camera's turn */
+                camEl.setAttribute('rotation', (tilt * 180 / Math.PI) + ' 0 0');
+                txt.classList.add('gone'); bar.classList.add('on'); bg.style.opacity = '1'; st.classList.add('on');
+                if (C.anim === 'clip') {
+                  m.addEventListener('animation-finished', function () { setTimeout(toPortfolio, 600); });
+                  m.setAttribute('animation-mixer', clipAttr(C, Math.max(0.05, parseFloat(C.speed) || 1)));
+                } else { var an = animation(C); if (an) m.setAttribute(an[0], an[1]); setTimeout(toPortfolio, 12000); }
+              });
+            })
+            .catch(function () { setTimeout(toPortfolio, 1500); });
+        }
+        var perm = navigator.permissions && navigator.permissions.query ? navigator.permissions.query({ name: 'camera' }) : Promise.reject();
+        perm.then(function (p) {
+          p.onchange = function () {
+            if (p.state === 'granted' && !live && !previewing && !skipping) go();         /* allowed: start at once */
+            if (p.state === 'denied' && !live) { refusals++; denied(); }                 /* refused, however it was asked: route 2 */
+          };
+          if (p.state === 'granted') go();
+          else if (p.state === 'denied') { refusals = 1; denied(); }          /* refused before: straight to the on-page version */
+          else first();
+        }, first);
       })();
     </script>
 
