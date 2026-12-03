@@ -411,7 +411,7 @@
         </div>
         <div class="ar-bottom">
             <button type="button" class="ar-btn" id="arFlip">Switch camera</button>
-            <a class="ar-btn" href="index.html">Open my portfolio</a>
+            <a class="ar-btn" href="index.html?from=ar">Open my portfolio</a>
         </div>
     </div>
     
@@ -420,7 +420,8 @@
     <script>
       (function () {
         if (!/[?&]ar=1\b/.test(location.search)) return;                       /* AR only when scanned */
-        var PORTFOLIO = "index.html";
+        var PORTFOLIO = "index.html" + '?from=ar';          /* the home page skips its loader for AR visitors */
+        try { sessionStorage.setItem('gg_from_ar', '1'); } catch (e) {}
         var CFG = {"anim": "clip", "clip": "CardReveal", "custom": "", "demo": false, "index": 0, "model": "static/uploads/ar/1796131812944_visiting_card_animated_15_1.glb", "position": "0 0 0", "rotation": "90 0 0", "scale": "1.695 1.695 1.695", "speed": 0.8, "target": "static/uploads/ar/1795989493441_targets.mind"};
         /* shown until you save your own tracking file / model under /edit -> AR Card Section */
         var DEMO = {
@@ -481,7 +482,7 @@
         function registerSteady() {                                              /* smooths the card pose MindAR reports, so the model does not shake with the camera's small measuring errors */
           if (window.AFRAME.components.steady) return;
           window.AFRAME.registerComponent('steady', {
-            schema: { tau: { default: 0.15 } },                              /* seconds the model takes to follow: bigger = steadier but a little slower to follow */
+            schema: { tau: { default: 0.6 }, fast: { default: 0.1 } },       /* seconds to follow: tau while the card is (nearly) still, fast when it really moves */
             init: function () {
               var T = window.AFRAME.THREE;
               this.p = new T.Vector3(); this.q = new T.Quaternion(); this.s = new T.Vector3();
@@ -496,7 +497,10 @@
               m.decompose(this.tp, this.tq, this.ts);
               if (!this.mine) { this.p.copy(this.tp); this.q.copy(this.tq); this.s.copy(this.ts); }      /* first sight: take the pose as it is */
               else {
-                var k = 1 - Math.exp(-(now - this.t0) / 1000 / Math.max(0.01, this.data.tau));
+                /* small changes are the tracker's measuring noise: follow them very slowly; real moves: follow quickly */
+                var moved = Math.max(this.tq.angleTo(this.q) / 0.06, this.tp.distanceTo(this.p) / Math.max(1e-6, 0.06 * this.s.x));
+                var w = Math.min(1, Math.max(0, moved - 0.15)), tau = this.data.tau + (this.data.fast - this.data.tau) * w;
+                var k = 1 - Math.exp(-(now - this.t0) / 1000 / Math.max(0.01, tau));
                 this.p.lerp(this.tp, k); this.q.slerp(this.tq, k); this.s.lerp(this.ts, k);
               }
               this.t0 = now;
@@ -512,12 +516,12 @@
             model = tag('a-gltf-model', attrs);
           }
           return tag('a-scene', {
-              embedded: '', 'mindar-image': 'imageTargetSrc: ' + c.target + '; filterMinCF: 0.0003; filterBeta: 150; warmupTolerance: 10; missTolerance: 15;', 'vr-mode-ui': 'enabled: false',
+              embedded: '', 'mindar-image': 'imageTargetSrc: ' + c.target + '; filterMinCF: 0.0001; filterBeta: 10; warmupTolerance: 10; missTolerance: 15;', 'vr-mode-ui': 'enabled: false',
               'device-orientation-permission-ui': 'enabled: false', renderer: 'colorManagement: true;'
             },
             (c.model ? tag('a-assets', {}, tag('a-asset-item', { id: 'myModel', src: c.model })) : '') +
             tag('a-camera', { position: '0 0 0', 'look-controls': 'enabled: false' }) +
-            tag('a-entity', { 'mindar-image-target': 'targetIndex: ' + (c.index || 0), steady: 'tau: 0.15' }, model));
+            tag('a-entity', { 'mindar-image-target': 'targetIndex: ' + (c.index || 0), steady: 'tau: 0.6; fast: 0.1' }, model));
         }
         function releaseProbe() { if (probe) { probe.getTracks().forEach(function (t) { t.stop(); }); probe = null; } }
         function startAR() {
