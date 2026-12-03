@@ -44,7 +44,7 @@
         try { if (fromAr) sessionStorage.setItem('gg_from_ar', '1'); fromAr = fromAr || sessionStorage.getItem('gg_from_ar') === '1'; seen = sessionStorage.getItem('gg_loader_seen') === '1'; } catch (e) {}
         if (fromAr) { d.classList.add('from-ar'); return; }
         var phone = matchMedia('(max-width: 1199px)').matches, calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-        if (phone && !calm && !seen) d.classList.add('gg-loading');
+        if (phone && !calm && !seen && true) d.classList.add('gg-loading');   /* only when a phone loader was uploaded in /edit */
       })();
     </script>
     <style>
@@ -64,7 +64,7 @@
 <body>
     <div id="ggLoader" aria-hidden="true">
         <img class="gl-logo" src="static/uploads/1795752110477theloader.gif" alt="">
-        <img class="gl-anim" alt="" data-src="static/assets/images/hero_box.gif">
+        <img class="gl-anim" alt="" data-src="static/uploads/hero/loader_1796267704290_hero_box_1.gif">
         <button type="button">Tap to skip</button>
     </div>
     <script>
@@ -198,24 +198,7 @@
                         <div class="col-xl-4 order-first">   <!-- box first: left of the text on laptops, above it on phones -->
                             <div class="hero-visual" aria-hidden="true">   <!-- a box opening and letting out the shapes of the site background (static/assets/images/hero_box.*) -->
                                 
-                                <img src="static/assets/images/hero_box_start.png" data-anim="static/assets/images/hero_box.webp" data-still="static/assets/images/hero_box_still.png" class="img-fluid" alt="" width="400" height="400">
-                                <script>
-                                  /* the closed box shows first; once the animation has fully downloaded, a fresh image element replaces it,
-                                     so it always plays from the start (and works in Safari, which ignored the old in-place swap) */
-                                  (function () {
-                                    var im = document.currentScript.previousElementSibling;
-                                    var calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-                                    var url = im.getAttribute(calm ? 'data-still' : 'data-anim');
-                                    var pre = new Image();
-                                    pre.onload = function () {
-                                      var fresh = document.createElement('img');
-                                      fresh.className = im.className; fresh.alt = ''; fresh.width = 400; fresh.height = 400;
-                                      fresh.src = url;
-                                      if (im.parentNode) im.parentNode.replaceChild(fresh, im);
-                                    };
-                                    pre.src = url;
-                                  })();
-                                </script>
+                                <img src="static/uploads/hero/hero_1796267695496_hero_box_1.gif" class="img-fluid" alt="" width="400" height="400">   <!-- uploaded in /edit -> Home page animation -->
                                 
                             </div>
                             <script>
